@@ -1,0 +1,321 @@
+<html>
+    <head>
+        <meta charset="utf-8">
+        
+            <script>function neighbourhoodHighlight(params) {
+  // console.log("in nieghbourhoodhighlight");
+  allNodes = nodes.get({ returnType: "Object" });
+  // originalNodes = JSON.parse(JSON.stringify(allNodes));
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    highlightActive = true;
+    var i, j;
+    var selectedNode = params.nodes[0];
+    var degrees = 2;
+
+    // mark all nodes as hard to read.
+    for (let nodeId in allNodes) {
+      // nodeColors[nodeId] = allNodes[nodeId].color;
+      allNodes[nodeId].color = "rgba(200,200,200,0.5)";
+      if (allNodes[nodeId].hiddenLabel === undefined) {
+        allNodes[nodeId].hiddenLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+    var connectedNodes = network.getConnectedNodes(selectedNode);
+    var allConnectedNodes = [];
+
+    // get the second degree nodes
+    for (i = 1; i < degrees; i++) {
+      for (j = 0; j < connectedNodes.length; j++) {
+        allConnectedNodes = allConnectedNodes.concat(
+          network.getConnectedNodes(connectedNodes[j])
+        );
+      }
+    }
+
+    // all second degree nodes get a different color and their label back
+    for (i = 0; i < allConnectedNodes.length; i++) {
+      // allNodes[allConnectedNodes[i]].color = "pink";
+      allNodes[allConnectedNodes[i]].color = "rgba(150,150,150,0.75)";
+      if (allNodes[allConnectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[allConnectedNodes[i]].label =
+          allNodes[allConnectedNodes[i]].hiddenLabel;
+        allNodes[allConnectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // all first degree nodes get their own color and their label back
+    for (i = 0; i < connectedNodes.length; i++) {
+      // allNodes[connectedNodes[i]].color = undefined;
+      allNodes[connectedNodes[i]].color = nodeColors[connectedNodes[i]];
+      if (allNodes[connectedNodes[i]].hiddenLabel !== undefined) {
+        allNodes[connectedNodes[i]].label =
+          allNodes[connectedNodes[i]].hiddenLabel;
+        allNodes[connectedNodes[i]].hiddenLabel = undefined;
+      }
+    }
+
+    // the main node gets its own color and its label back.
+    // allNodes[selectedNode].color = undefined;
+    allNodes[selectedNode].color = nodeColors[selectedNode];
+    if (allNodes[selectedNode].hiddenLabel !== undefined) {
+      allNodes[selectedNode].label = allNodes[selectedNode].hiddenLabel;
+      allNodes[selectedNode].hiddenLabel = undefined;
+    }
+  } else if (highlightActive === true) {
+    // console.log("highlightActive was true");
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      // allNodes[nodeId].color = "purple";
+      allNodes[nodeId].color = nodeColors[nodeId];
+      // delete allNodes[nodeId].color;
+      if (allNodes[nodeId].hiddenLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].hiddenLabel;
+        allNodes[nodeId].hiddenLabel = undefined;
+      }
+    }
+    highlightActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    // console.log("Nothing was selected");
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        // console.log(allNodes[nodeId]);
+        // allNodes[nodeId].color = {};
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function filterHighlight(params) {
+  allNodes = nodes.get({ returnType: "Object" });
+  // if something is selected:
+  if (params.nodes.length > 0) {
+    filterActive = true;
+    let selectedNodes = params.nodes;
+
+    // hiding all nodes and saving the label
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = true;
+      if (allNodes[nodeId].savedLabel === undefined) {
+        allNodes[nodeId].savedLabel = allNodes[nodeId].label;
+        allNodes[nodeId].label = undefined;
+      }
+    }
+
+    for (let i=0; i < selectedNodes.length; i++) {
+      allNodes[selectedNodes[i]].hidden = false;
+      if (allNodes[selectedNodes[i]].savedLabel !== undefined) {
+        allNodes[selectedNodes[i]].label = allNodes[selectedNodes[i]].savedLabel;
+        allNodes[selectedNodes[i]].savedLabel = undefined;
+      }
+    }
+
+  } else if (filterActive === true) {
+    // reset all nodes
+    for (let nodeId in allNodes) {
+      allNodes[nodeId].hidden = false;
+      if (allNodes[nodeId].savedLabel !== undefined) {
+        allNodes[nodeId].label = allNodes[nodeId].savedLabel;
+        allNodes[nodeId].savedLabel = undefined;
+      }
+    }
+    filterActive = false;
+  }
+
+  // transform the object into an array
+  var updateArray = [];
+  if (params.nodes.length > 0) {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  } else {
+    for (let nodeId in allNodes) {
+      if (allNodes.hasOwnProperty(nodeId)) {
+        updateArray.push(allNodes[nodeId]);
+      }
+    }
+    nodes.update(updateArray);
+  }
+}
+
+function selectNode(nodes) {
+  network.selectNodes(nodes);
+  neighbourhoodHighlight({ nodes: nodes });
+  return nodes;
+}
+
+function selectNodes(nodes) {
+  network.selectNodes(nodes);
+  filterHighlight({nodes: nodes});
+  return nodes;
+}
+
+function highlightFilter(filter) {
+  let selectedNodes = []
+  let selectedProp = filter['property']
+  if (filter['item'] === 'node') {
+    let allNodes = nodes.get({ returnType: "Object" });
+    for (let nodeId in allNodes) {
+      if (allNodes[nodeId][selectedProp] && filter['value'].includes((allNodes[nodeId][selectedProp]).toString())) {
+        selectedNodes.push(nodeId)
+      }
+    }
+  }
+  else if (filter['item'] === 'edge'){
+    let allEdges = edges.get({returnType: 'object'});
+    // check if the selected property exists for selected edge and select the nodes connected to the edge
+    for (let edge in allEdges) {
+      if (allEdges[edge][selectedProp] && filter['value'].includes((allEdges[edge][selectedProp]).toString())) {
+        selectedNodes.push(allEdges[edge]['from'])
+        selectedNodes.push(allEdges[edge]['to'])
+      }
+    }
+  }
+  selectNodes(selectedNodes)
+}</script>
+            <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/dist/vis-network.min.css" integrity="sha512-WgxfT5LWjfszlPHXRmBWHkV2eceiWTOBvrKCNbdgDYTHrT2AeLCGbF4sZlZw3UMN3WtL0tGUoIAKsu8mllg/XA==" crossorigin="anonymous" referrerpolicy="no-referrer" />
+            <script src="https://cdnjs.cloudflare.com/ajax/libs/vis-network/9.1.2/dist/vis-network.min.js" integrity="sha512-LnvoEWDFrqGHlHmDD2101OrLcbsfkrzoSpvtSQtxK3RMnRV0eOkhhBN2dXHKRrUU8p2DGRTk35n4O8nWSVe1mQ==" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+            
+            
+            
+            
+            
+            
+
+        
+<center>
+<h1>Interactive Web Link Network</h1>
+</center>
+
+<!-- <link rel="stylesheet" href="../node_modules/vis/dist/vis.min.css" type="text/css" />
+<script type="text/javascript" src="../node_modules/vis/dist/vis.js"> </script>-->
+        <link
+          href="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/css/bootstrap.min.css"
+          rel="stylesheet"
+          integrity="sha384-eOJMYsd53ii+scO/bJGFsiCZc+5NDVN2yr8+0RDqr0Ql0h+rP48ckxlpbzKgwra6"
+          crossorigin="anonymous"
+        />
+        <script
+          src="https://cdn.jsdelivr.net/npm/bootstrap@5.0.0-beta3/dist/js/bootstrap.bundle.min.js"
+          integrity="sha384-JEW9xMcG8R+pH31jmWH6WWP0WintQrMb4s7ZOdauHnUtxwoG2vI5DkLtS3qm9Ekf"
+          crossorigin="anonymous"
+        ></script>
+
+
+        <center>
+          <h1>Interactive Web Link Network</h1>
+        </center>
+        <style type="text/css">
+
+             #mynetwork {
+                 width: 100%;
+                 height: 800px;
+                 background-color: #101827;
+                 border: 1px solid lightgray;
+                 position: relative;
+                 float: left;
+             }
+
+             
+
+             
+
+             
+        </style>
+    </head>
+
+
+    <body>
+        <div class="card" style="width: 100%">
+            
+            
+            <div id="mynetwork" class="card-body"></div>
+        </div>
+
+        
+        
+
+        <script type="text/javascript">
+
+              // initialize global variables.
+              var edges;
+              var nodes;
+              var allNodes;
+              var allEdges;
+              var nodeColors;
+              var originalNodes;
+              var network;
+              var container;
+              var options, data;
+              var filter = {
+                  item : '',
+                  property : '',
+                  value : []
+              };
+
+              
+
+              
+
+              // This method is responsible for drawing the graph, returns the drawn network
+              function drawGraph() {
+                  var container = document.getElementById('mynetwork');
+
+                  
+
+                  // parsing and collecting nodes and edges from the python
+                  nodes = new vis.DataSet([{"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "science.nasa.gov", "id": "https://science.nasa.gov/mars/", "label": "1", "shape": "dot", "size": 32.04141051128252, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://science.nasa.gov/mars/\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e science.nasa.gov\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.123378\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 4\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 1\n    ", "url": "https://science.nasa.gov/mars/"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "science.nasa.gov", "id": "https://science.nasa.gov/mars/facts/", "label": "2", "shape": "dot", "size": 36.57640897900144, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://science.nasa.gov/mars/facts/\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e science.nasa.gov\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.156211\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 3\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 4\n    ", "url": "https://science.nasa.gov/mars/facts/"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "science.nasa.gov", "id": "https://science.nasa.gov/mission/escapade/", "label": "3", "shape": "dot", "size": 21.31160396737623, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://science.nasa.gov/mission/escapade/\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e science.nasa.gov\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.045695\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 1\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 1\n    ", "url": "https://science.nasa.gov/mission/escapade/"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "science.nasa.gov", "id": "https://science.nasa.gov/resource/phobos-from-6800-kilometers/", "label": "4", "shape": "dot", "size": 21.31160396737623, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://science.nasa.gov/resource/phobos-from-6800-kilometers/\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e science.nasa.gov\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.045695\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 1\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 2\n    ", "url": "https://science.nasa.gov/resource/phobos-from-6800-kilometers/"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "science.nasa.gov", "id": "https://science.nasa.gov/resource/viking-1-orbiter-image-olympus-mons/", "label": "5", "shape": "dot", "size": 21.31160396737623, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://science.nasa.gov/resource/viking-1-orbiter-image-olympus-mons/\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e science.nasa.gov\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.045695\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 1\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 2\n    ", "url": "https://science.nasa.gov/resource/viking-1-orbiter-image-olympus-mons/"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.mdpi.com", "id": "https://www.mdpi.com/2079-9292/14/9/1754", "label": "6", "shape": "dot", "size": 16.726634938649738, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.mdpi.com/2079-9292/14/9/1754\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.mdpi.com\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.012501\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 0\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 1\n    ", "url": "https://www.mdpi.com/2079-9292/14/9/1754"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.mdpi.com", "id": "https://www.mdpi.com/topics?facets=NobwRAlgJmBcYGcCuAjAVgUwMYBcFgBowA3AQwBskM4wBmQsc0lDcmgYQAsMBbCBHACcAngAIAZKICypHBkEQKCUQGUsEDADss1AL4BdIA", "label": "11", "shape": "dot", "size": 23.1263009638309, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.mdpi.com/topics?facets=NobwRAlgJmBcYGcCuAjAVgUwMYBcFgBowA3AQwBskM4wBmQsc0lDcmgYQAsMBbCBHACcAngAIAZKICypHBkEQKCUQGUsEDADss1AL4BdIA\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.mdpi.com\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.058833\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 5\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 0\n    ", "url": "https://www.mdpi.com/topics?facets=NobwRAlgJmBcYGcCuAjAVgUwMYBcFgBowA3AQwBskM4wBmQsc0lDcmgYQAsMBbCBHACcAngAIAZKICypHBkEQKCUQGUsEDADss1AL4BdIA"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.who.int", "id": "https://www.who.int/news-room/fact-sheets/detail/malaria", "label": "12", "shape": "dot", "size": 16.726634938649738, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.who.int/news-room/fact-sheets/detail/malaria\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.who.int\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.012501\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 0\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 1\n    ", "url": "https://www.who.int/news-room/fact-sheets/detail/malaria"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.who.int", "id": "https://www.who.int/publications/i/item/guidelines-for-malaria", "label": "16", "shape": "dot", "size": 18.19429510078454, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.who.int/publications/i/item/guidelines-for-malaria\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.who.int\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.023126\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 1\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 3\n    ", "url": "https://www.who.int/publications/i/item/guidelines-for-malaria"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.who.int", "id": "https://www.who.int/publications", "label": "13", "shape": "dot", "size": 40.0, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.who.int/publications\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.who.int\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.180997\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 3\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 1\n    ", "url": "https://www.who.int/publications"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.who.int", "id": "https://www.who.int/publications/i", "label": "14", "shape": "dot", "size": 40.0, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.who.int/publications/i\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.who.int\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.180997\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 3\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 1\n    ", "url": "https://www.who.int/publications/i"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.who.int", "id": "https://www.who.int/publications/i/item", "label": "15", "shape": "dot", "size": 17.631701352978364, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.who.int/publications/i/item\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.who.int\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.019053\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 1\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 2\n    ", "url": "https://www.who.int/publications/i/item"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.mdpi.com", "id": "https://www.mdpi.com/2227-7390/12/12/1869", "label": "7", "shape": "dot", "size": 16.726634938649738, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.mdpi.com/2227-7390/12/12/1869\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.mdpi.com\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.012501\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 0\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 4\n    ", "url": "https://www.mdpi.com/2227-7390/12/12/1869"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.mdpi.com", "id": "https://www.mdpi.com/journal/mathematics", "label": "8", "shape": "dot", "size": 19.672686212497695, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.mdpi.com/journal/mathematics\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.mdpi.com\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.033830\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 3\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 2\n    ", "url": "https://www.mdpi.com/journal/mathematics"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.mdpi.com", "id": "https://www.mdpi.com/journal/mathematics/special_issues/9VEED7XUF6", "label": "9", "shape": "dot", "size": 17.09354997918344, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.mdpi.com/journal/mathematics/special_issues/9VEED7XUF6\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.mdpi.com\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.015157\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 1\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 3\n    ", "url": "https://www.mdpi.com/journal/mathematics/special_issues/9VEED7XUF6"}, {"borderWidth": 2, "font": {"color": "#F1F5F9"}, "group": "www.mdpi.com", "id": "https://www.mdpi.com/journal/mathematics/stats", "label": "10", "shape": "dot", "size": 19.672686212497695, "title": "\n    \u003cb\u003ePage:\u003c/b\u003e https://www.mdpi.com/journal/mathematics/stats\u003cbr\u003e\n    \u003cb\u003eDomain:\u003c/b\u003e www.mdpi.com\u003cbr\u003e\n    \u003cb\u003ePageRank:\u003c/b\u003e 0.033830\u003cbr\u003e\n    \u003cb\u003eIn-degree:\u003c/b\u003e 3\u003cbr\u003e\n    \u003cb\u003eOut-degree:\u003c/b\u003e 2\n    ", "url": "https://www.mdpi.com/journal/mathematics/stats"}]);
+                  edges = new vis.DataSet([{"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://science.nasa.gov/mars/", "smooth": {"type": "dynamic"}, "to": "https://science.nasa.gov/mars/facts/", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://science.nasa.gov/mars/facts/", "smooth": {"type": "dynamic"}, "to": "https://science.nasa.gov/mars/", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://science.nasa.gov/mars/facts/", "smooth": {"type": "dynamic"}, "to": "https://science.nasa.gov/mission/escapade/", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://science.nasa.gov/mars/facts/", "smooth": {"type": "dynamic"}, "to": "https://science.nasa.gov/resource/phobos-from-6800-kilometers/", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://science.nasa.gov/mars/facts/", "smooth": {"type": "dynamic"}, "to": "https://science.nasa.gov/resource/viking-1-orbiter-image-olympus-mons/", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://science.nasa.gov/mission/escapade/", "smooth": {"type": "dynamic"}, "to": "https://science.nasa.gov/mars/", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://science.nasa.gov/resource/phobos-from-6800-kilometers/", "smooth": {"type": "dynamic"}, "to": "https://science.nasa.gov/mars/", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://science.nasa.gov/resource/phobos-from-6800-kilometers/", "smooth": {"type": "dynamic"}, "to": "https://science.nasa.gov/mars/facts/", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://science.nasa.gov/resource/viking-1-orbiter-image-olympus-mons/", "smooth": {"type": "dynamic"}, "to": "https://science.nasa.gov/mars/", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://science.nasa.gov/resource/viking-1-orbiter-image-olympus-mons/", "smooth": {"type": "dynamic"}, "to": "https://science.nasa.gov/mars/facts/", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/2079-9292/14/9/1754", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/topics?facets=NobwRAlgJmBcYGcCuAjAVgUwMYBcFgBowA3AQwBskM4wBmQsc0lDcmgYQAsMBbCBHACcAngAIAZKICypHBkEQKCUQGUsEDADss1AL4BdIA", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.who.int/news-room/fact-sheets/detail/malaria", "smooth": {"type": "dynamic"}, "to": "https://www.who.int/publications/i/item/guidelines-for-malaria", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.who.int/publications/i/item/guidelines-for-malaria", "smooth": {"type": "dynamic"}, "to": "https://www.who.int/publications", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.who.int/publications/i/item/guidelines-for-malaria", "smooth": {"type": "dynamic"}, "to": "https://www.who.int/publications/i", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.who.int/publications/i/item/guidelines-for-malaria", "smooth": {"type": "dynamic"}, "to": "https://www.who.int/publications/i/item", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.who.int/publications", "smooth": {"type": "dynamic"}, "to": "https://www.who.int/publications/i", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.who.int/publications/i", "smooth": {"type": "dynamic"}, "to": "https://www.who.int/publications", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.who.int/publications/i/item", "smooth": {"type": "dynamic"}, "to": "https://www.who.int/publications", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.who.int/publications/i/item", "smooth": {"type": "dynamic"}, "to": "https://www.who.int/publications/i", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/2227-7390/12/12/1869", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/journal/mathematics", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/2227-7390/12/12/1869", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/journal/mathematics/special_issues/9VEED7XUF6", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/2227-7390/12/12/1869", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/journal/mathematics/stats", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/2227-7390/12/12/1869", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/topics?facets=NobwRAlgJmBcYGcCuAjAVgUwMYBcFgBowA3AQwBskM4wBmQsc0lDcmgYQAsMBbCBHACcAngAIAZKICypHBkEQKCUQGUsEDADss1AL4BdIA", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/journal/mathematics", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/journal/mathematics/stats", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/journal/mathematics", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/topics?facets=NobwRAlgJmBcYGcCuAjAVgUwMYBcFgBowA3AQwBskM4wBmQsc0lDcmgYQAsMBbCBHACcAngAIAZKICypHBkEQKCUQGUsEDADss1AL4BdIA", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/journal/mathematics/special_issues/9VEED7XUF6", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/journal/mathematics", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/journal/mathematics/special_issues/9VEED7XUF6", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/journal/mathematics/stats", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/journal/mathematics/special_issues/9VEED7XUF6", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/topics?facets=NobwRAlgJmBcYGcCuAjAVgUwMYBcFgBowA3AQwBskM4wBmQsc0lDcmgYQAsMBbCBHACcAngAIAZKICypHBkEQKCUQGUsEDADss1AL4BdIA", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/journal/mathematics/stats", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/journal/mathematics", "width": 1.5}, {"arrows": "to", "color": {"color": "#64748B", "opacity": 0.65}, "from": "https://www.mdpi.com/journal/mathematics/stats", "smooth": {"type": "dynamic"}, "to": "https://www.mdpi.com/topics?facets=NobwRAlgJmBcYGcCuAjAVgUwMYBcFgBowA3AQwBskM4wBmQsc0lDcmgYQAsMBbCBHACcAngAIAZKICypHBkEQKCUQGUsEDADss1AL4BdIA", "width": 1.5}]);
+
+                  nodeColors = {};
+                  allNodes = nodes.get({ returnType: "Object" });
+                  for (nodeId in allNodes) {
+                    nodeColors[nodeId] = allNodes[nodeId].color;
+                  }
+                  allEdges = edges.get({ returnType: "Object" });
+                  // adding nodes and edges to the graph
+                  data = {nodes: nodes, edges: edges};
+
+                  var options = {"nodes": {"borderWidth": 2, "shadow": true}, "edges": {"arrows": {"to": {"enabled": true, "scaleFactor": 0.7}}, "smooth": {"enabled": true, "type": "dynamic"}}, "physics": {"enabled": true, "barnesHut": {"gravitationalConstant": -3500, "centralGravity": 0.25, "springLength": 180, "springConstant": 0.04, "damping": 0.25}, "stabilization": {"enabled": true, "iterations": 250}}, "interaction": {"hover": true, "tooltipDelay": 150, "navigationButtons": true, "keyboard": true, "multiselect": true}};
+
+                  
+
+
+                  
+
+                  network = new vis.Network(container, data, options);
+
+                  
+
+                  
+
+                  
+
+
+                  
+
+                  return network;
+
+              }
+              drawGraph();
+        </script>
+    </body>
+</html>
