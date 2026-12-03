@@ -271,6 +271,7 @@ pre{background:#142238;color:#dbe5f2;padding:16px;border-radius:8px;white-space:
 </style></head><body><aside><div class="brand">IWDA<small>Research dashboard</small></div><nav>
 <a class="{{'active' if active=='home' else ''}}" href="/">▦ &nbsp; Overview</a>
 <a class="{{'active' if active=='pages' else ''}}" href="/pages">▤ &nbsp; Web pages</a>
+<a class="{{'active' if active=='network' else ''}}" href="/network">◎ &nbsp; Network Visualization</a>
 <a class="{{'active' if active=='ontology' else ''}}" href="/ontology">◇ &nbsp; Ontology</a>
 <a class="{{'active' if active=='rdf' else ''}}" href="/rdf">⌘ &nbsp; RDF Explorer</a>
 <a class="{{'active' if active=='method' else ''}}" href="/method">ⓘ &nbsp; Methodology</a>
@@ -285,7 +286,26 @@ pre{background:#142238;color:#dbe5f2;padding:16px;border-radius:8px;white-space:
 def page(heading, active, body, d):
     return render_template_string(BASE, heading=heading, active=active, body=body,
                                   page_title=heading, d=d)
+@app.route("/network")
+def network_visualization():
+    network_file = PROJECT / "docs" / "index.html"
 
+    if not network_file.exists():
+        return page(
+            "Network Visualization",
+            "network",
+            """
+            <section class="panel">
+                <h3>Network visualization unavailable</h3>
+                <p class="muted">
+                    The interactive network file has not been generated.
+                </p>
+            </section>
+            """,
+            data()
+        )
+
+    return send_file(network_file)
 @app.route("/")
 def home():
     d=data(); n=len(d["analyzed"]) or 1
